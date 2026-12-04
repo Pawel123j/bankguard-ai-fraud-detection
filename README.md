@@ -43,6 +43,7 @@ Open `http://localhost:5173`. Sign in with the email and password printed or con
 ## What the demo demonstrates
 
 - Protected analyst API routes with expiring JWTs and bcrypt password hashes
+- Login throttling per client address: 10 attempts per 5-minute sliding window in one process. A blocked attempt gets `429` with `Retry-After`, the smallest whole number of seconds after which the next attempt is accepted. The oldest attempt leaves the window exactly when the window ends.
 - CSV transaction import with UTC-normalized timestamps
 - Rule-based scoring with a reason attached to each signal
 - Searchable transaction monitoring and a case workflow with analyst notes
