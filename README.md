@@ -119,6 +119,26 @@ dependency changes from PR #3 and the currency/seed fixes already merged by PR #
 Final CI evidence belongs to the recovery PR's exact commit; a Compose health
 smoke test does not establish production hosting or detector accuracy.
 
+### Demo data, access and visibility
+
+| Element | Source | What is written, and where | Who can see it |
+|---|---|---|---|
+| Transactions | `backend/data/sample_transactions.csv` (synthetic) or a CSV you import | rows in the SQLite file from `BANKGUARD_DATABASE_URL` (`backend/bankguard.db` by default, git-ignored) | any signed-in account |
+| Boundary sample | `backend/data/demo_currency_boundary.csv` (synthetic, `DEMO-*` ids) | same database once imported | any signed-in account |
+| Analyst account | `seed.py`: `BANKGUARD_DEMO_EMAIL`, `BANKGUARD_DEMO_PASSWORD` | bcrypt hash in `analysts`. A generated password is printed **once** to the terminal that ran the seed | whoever sees that terminal |
+| Signing key | `BANKGUARD_JWT_SECRET` (environment or `.env`, git-ignored) | nowhere | process environment only |
+| Session token | `POST /api/auth/login` | browser `sessionStorage`. The payload (email, name, expiry) is signed, not encrypted | the browser tab |
+| Case notes and decisions | analyst input | `fraud_cases`, with `updated_by` | any signed-in account |
+| Request log | uvicorn | stdout: method, path **and query string** (e.g. `?search=`), status. No bodies, passwords or tokens | whoever reads the server output |
+| Report export | Reports page | a file downloaded by the browser | the person exporting |
+| Snapshots | `python -m app.backup` | a new file with mode 0600 | the file owner |
+
+Imported, the boundary sample gives PLN 39,999.99 and 40,000.00 → MEDIUM (45), PLN 40,000.01 → HIGH (70, "High amount"), and the same 9,000.01 as USD → MEDIUM but as EUR → HIGH.
+
+Minimal access for the demo is one `analyst` account (import and case updates). A `viewer` account can read everything but write nothing; there is no command that creates one, so add it in the database if needed. Use only synthetic data: search terms reach the request log, and every signed-in account sees every transaction.
+
+The country rule adds points for a transaction's *location*. It is a scoring input, not evidence of fraud, and it says nothing about a customer's nationality. Its effect on different groups of customers has not been measured.
+
 The included transactions are synthetic. Risk thresholds are illustrative, reports do not convert currencies, and this project is not a bank service or a validated fraud model. The browser stores the short-lived session token in `sessionStorage`; use a server-managed `httpOnly` cookie and a production database before any real deployment.
 
 `currency` is optional: a transaction (or a CSV without a `currency` column) that leaves it out is USD. Sent without a value (`null`, `""`, blank) it is rejected as `missing`, and a non-string value such as `978` as `string_type`, so neither is silently scored against the USD threshold. The CSV import reports any invalid row only by its number.
