@@ -110,6 +110,8 @@ smoke test does not establish production hosting or detector accuracy.
 
 The included transactions are synthetic. Risk thresholds are illustrative, reports do not convert currencies, and this project is not a bank service or a validated fraud model. The browser stores the short-lived session token in `sessionStorage`; use a server-managed `httpOnly` cookie and a production database before any real deployment.
 
+`currency` is optional: a transaction (or a CSV without a `currency` column) that leaves it out is USD. Sent without a value (`null`, `""`, blank) it is rejected as `missing`, and a non-string value such as `978` as `string_type`, so neither is silently scored against the USD threshold. The CSV import reports any invalid row only by its number.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
