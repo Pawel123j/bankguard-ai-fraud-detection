@@ -76,10 +76,20 @@ ruff check .
 python -m pytest -q
 ```
 
-The suite has 105 tests across the scoring rules, API, authentication, backup, timestamp/currency contracts, import handling and idempotent seeding. The frontend checks and production build are:
+The suite covers the scoring rules, API, authentication, backup, timestamp/currency contracts, import handling and idempotent seeding; `pytest` prints the current count. The quickest single check is the currency amount boundary, which needs no server, browser or network:
+
+```bash
+cd backend
+python -m pytest -q tests/test_fraud_engine.py -k amount_threshold
+```
+
+All selected tests pass: 9,999.99 and 10,000.00 USD are not flagged, 10,000.01 is.
+
+The frontend checks and production build need the locked dependencies first:
 
 ```bash
 cd frontend
+npm ci
 npm run lint
 npm run build
 ```
@@ -93,8 +103,8 @@ Chrome; local runs can use a compatible sandboxed Chromium executable.
 cd frontend
 VITE_API_BASE_URL=http://127.0.0.1:18321 npm run build
 cd ..
-python -m pip install -r e2e/requirements.txt
-E2E_API_PYTHON="$(pwd)/.venv/bin/python" PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/path/to/chromium .venv/bin/python -m pytest -q e2e
+backend/.venv/bin/python -m pip install -r e2e/requirements.txt
+E2E_API_PYTHON="$(pwd)/backend/.venv/bin/python" PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/path/to/chromium backend/.venv/bin/python -m pytest -q e2e
 ```
 
 ## Boundaries
