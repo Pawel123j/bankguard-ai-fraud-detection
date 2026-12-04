@@ -69,13 +69,32 @@ def test_clean_transaction_scores_zero_and_says_so():
 # --- thresholds: the exact points where behaviour flips --------------------
 
 
+# Written out rather than read from HIGH_AMOUNT_THRESHOLDS, so a silent change
+# to the table fails here instead of moving the expectations with it.
+CURRENCY_THRESHOLDS = [("USD", 10_000), ("EUR", 9_000), ("GBP", 8_000), ("PLN", 40_000)]
+
+
+@pytest.mark.parametrize("currency,threshold", CURRENCY_THRESHOLDS)
 @pytest.mark.parametrize(
-    "amount,should_flag",
-    [(9_999.99, False), (10_000.0, False), (10_000.01, True)],
+    "offset,should_flag",
+    [(-0.01, False), (0.0, False), (0.01, True)],
+    ids=["one-cent-below", "exactly-at", "one-cent-above"],
 )
-def test_amount_threshold_is_strictly_greater_than_10000(amount, should_flag):
-    """10 000 exactly is NOT high — the rule is `> 10000`, not `>=`."""
-    assert ("High amount" in score(amount=amount)["reasons"]) is should_flag
+def test_amount_threshold_is_strictly_greater_than_the_currency_threshold(
+    currency, threshold, offset, should_flag
+):
+    """The threshold itself is NOT high — the rule is `>`, not `>=`, in every currency."""
+    amount = round(threshold + offset, 2)
+    result = score(amount=amount, currency=currency)
+
+    assert ("High amount" in result["reasons"]) is should_flag
+    assert result["risk_score"] == (25 if should_flag else 0)
+
+
+def test_amount_threshold_is_chosen_by_currency():
+    """EUR 9 000.01 is high; the same number in USD is under its own 10 000 threshold."""
+    assert "High amount" in score(amount=9_000.01, currency="EUR")["reasons"]
+    assert score(amount=9_000.01, currency="USD")["reasons"] == ["No significant risk indicators"]
 
 
 @pytest.mark.parametrize("attempts,should_flag", [(2, False), (3, True), (10, True)])
