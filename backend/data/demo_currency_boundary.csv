@@ -1,0 +1,6 @@
+transaction_id,customer_id,amount,currency,merchant,merchant_category,country,city,channel,transaction_date,is_foreign,is_night_transaction,previous_failed_attempts,device_trust_score
+DEMO-PLN-BELOW,DEMO-CUST-1,39999.99,PLN,Demo Store,Groceries,Germany,Berlin,ONLINE,2026-03-01T10:00:00Z,true,true,3,90
+DEMO-PLN-AT,DEMO-CUST-1,40000.00,PLN,Demo Store,Groceries,Germany,Berlin,ONLINE,2026-03-01T10:05:00Z,true,true,3,90
+DEMO-PLN-ABOVE,DEMO-CUST-1,40000.01,PLN,Demo Store,Groceries,Germany,Berlin,ONLINE,2026-03-01T10:10:00Z,true,true,3,90
+DEMO-USD-SAME-NUMBER,DEMO-CUST-2,9000.01,USD,Demo Store,Groceries,Germany,Berlin,ONLINE,2026-03-01T10:15:00Z,true,true,3,90
+DEMO-EUR-SAME-NUMBER,DEMO-CUST-2,9000.01,EUR,Demo Store,Groceries,Germany,Berlin,ONLINE,2026-03-01T10:20:00Z,true,true,3,90
