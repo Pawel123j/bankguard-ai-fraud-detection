@@ -51,7 +51,7 @@ Open `http://localhost:5173`. Sign in with the email and password printed or con
 
 CSV timestamps with an explicit offset are converted to UTC. Timestamps without an offset are interpreted as UTC. The report does not perform foreign exchange conversion: 100 USD and 100 PLN remain separate totals.
 
-High-amount rules use illustrative thresholds of USD 10,000, EUR 9,000, GBP 8,000 and PLN 40,000. These are policy examples, not live exchange rates or calibrated fraud thresholds. Other currencies are marked for manual review. Alerts are not proof of fraud.
+High-amount rules use illustrative thresholds of USD 10,000, EUR 9,000, GBP 8,000 and PLN 40,000. An amount is flagged only when it is strictly above the threshold for its own currency: PLN 40,000.00 is not flagged, PLN 40,000.01 is. These are policy examples, not live exchange rates or calibrated fraud thresholds. Other currencies are marked for manual review. Alerts are not proof of fraud.
 
 ## Docker Compose
 
