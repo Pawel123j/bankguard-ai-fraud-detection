@@ -35,11 +35,12 @@ export default function Reports() {
 
   function exportCsv() {
     if (!summary) return;
+    // Every row has the three header columns; counts have no currency, so it is left empty.
     const rows = [
       ["metric", "value", "currency"],
-      ["total_transactions", summary.total_transactions],
+      ["total_transactions", summary.total_transactions, ""],
       ...summary.amounts_by_currency.flatMap((item) => [["total_amount", item.total_amount, item.currency], ["high_risk_amount", item.high_risk_amount, item.currency]]),
-      ["open_cases", summary.open_cases],
+      ["open_cases", summary.open_cases, ""],
     ];
     downloadFile("bankguard-summary.csv", rows.map((row) => row.join(",")).join("\n"), "text/csv");
   }
