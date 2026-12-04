@@ -201,6 +201,9 @@ async def import_transactions(file: UploadFile = File(...), db: Session = Depend
         db.flush()
         before_count = db.query(models.FraudCase).count()
         _create_case_if_needed(db, transaction)
+        # The session does not autoflush: without this the new case is still pending,
+        # the count below cannot see it and the import reported 0 created cases.
+        db.flush()
         after_count = db.query(models.FraudCase).count()
         created_cases += after_count - before_count
         imported += 1
