@@ -46,7 +46,15 @@ def update_case(
     if not fraud_case:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Case not found")
 
-    changes = payload.model_dump(exclude_unset=True)
+    # Ponowienie tego samego PATCH (np. po zgubionej odpowiedzi) niczego nie zmienia,
+    # więc nie może też przepisać `updated_by`/`updated_at` — to nie była zmiana sprawy.
+    changes = {
+        field: value
+        for field, value in payload.model_dump(exclude_unset=True).items()
+        if getattr(fraud_case, field) != value
+    }
+    if not changes:
+        return fraud_case
     for field, value in changes.items():
         setattr(fraud_case, field, value)
 
