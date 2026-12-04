@@ -51,6 +51,43 @@ def test_case_update_records_the_acting_analyst(client: TestClient, auth_headers
     assert updated.json()["updated_by"] == analyst.email
 
 
+def _second_writer_headers(client: TestClient) -> dict[str, str]:
+    db = SessionLocal()
+    try:
+        db.add(models.Analyst(email="second@example.com", full_name="Second",
+                              password_hash=hash_password(VIEWER_PASSWORD)))
+        db.commit()
+    finally:
+        db.close()
+    token = client.post("/api/auth/login", json={"email": "second@example.com", "password": VIEWER_PASSWORD})
+    return {"Authorization": f"Bearer {token.json()['access_token']}"}
+
+
+def test_repeating_a_case_change_is_idempotent(client: TestClient, auth_headers, analyst):
+    """A retried PATCH that changes nothing must not rewrite who changed the case, or when.
+
+    The console resends the same body when a response is lost; a second analyst may
+    also pick the value already set. Only a real change moves `updated_by`/`updated_at`.
+    """
+    client.post("/api/transactions", json=TX, headers=auth_headers)
+    case_id = client.get("/api/cases", headers=auth_headers).json()[0]["id"]
+    body = {"status": "INVESTIGATING", "notes": "Called the cardholder."}
+    first = client.patch(f"/api/cases/{case_id}", json=body, headers=auth_headers).json()
+
+    second_writer = _second_writer_headers(client)
+    for headers in (auth_headers, second_writer):  # retry, then the same value by someone else
+        repeated = client.patch(f"/api/cases/{case_id}", json=body, headers=headers)
+        assert repeated.status_code == 200
+        assert repeated.json() == first
+
+    changed = client.patch(f"/api/cases/{case_id}", json={"status": "RESOLVED"}, headers=second_writer).json()
+    assert changed["status"] == "RESOLVED"
+    assert changed["transaction"]["status"] == "REVIEWED"
+    assert changed["notes"] == body["notes"]
+    assert changed["updated_by"] == "second@example.com"
+    assert changed["updated_at"] > first["updated_at"]
+
+
 def test_list_endpoints_are_bounded(client: TestClient, auth_headers):
     assert client.get("/api/transactions?limit=5000", headers=auth_headers).status_code == 422
     assert client.get("/api/cases?limit=0", headers=auth_headers).status_code == 422
