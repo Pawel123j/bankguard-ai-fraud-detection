@@ -13,8 +13,11 @@ permissions:
 
 # Nowy push do PR-a anuluje przebieg, który i tak jest już nieaktualny.
 # Przebiegi na main nie są anulowane, żeby każdy commit miał pełny wynik.
+# Dlatego push ma grupę na SHA, nie na gałąź: w jednej grupie GitHub trzyma
+# najwyżej jeden oczekujący przebieg i anuluje go, gdy przyjdzie następny,
+# więc szybko scalone PR-y zostawiały commity na main bez wyniku.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
