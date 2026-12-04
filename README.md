@@ -49,7 +49,7 @@ Open `http://localhost:5173`. Sign in with the email and password printed or con
 - Dashboard and report exports that keep currency amounts separate
 - Repeatable local SQLite setup without Docker
 
-CSV timestamps with an explicit offset are converted to UTC. Timestamps without an offset are interpreted as UTC. The report does not perform foreign exchange conversion: 100 USD and 100 PLN remain separate totals.
+CSV timestamps with an explicit offset are converted to UTC. Timestamps without an offset are interpreted as UTC. The report does not perform foreign exchange conversion: 100 USD and 100 PLN remain separate totals. The summary always lists every risk level and channel, at 0 when there are none; with no transactions it has no currency totals at all. The CSV export has three columns, `metric,value,currency`, in every row, with `currency` left empty for counts.
 
 High-amount rules use illustrative thresholds of USD 10,000, EUR 9,000, GBP 8,000 and PLN 40,000. These are policy examples, not live exchange rates or calibrated fraud thresholds. Other currencies are marked for manual review. Alerts are not proof of fraud.
 

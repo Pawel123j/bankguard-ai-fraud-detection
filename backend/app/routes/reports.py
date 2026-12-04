@@ -1,10 +1,11 @@
 from decimal import Decimal
+from typing import get_args
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app import models
+from app import models, schemas
 from app.database import get_db
 from app.security import get_current_analyst
 
@@ -37,18 +38,18 @@ def report_summary(db: Session = Depends(get_db)):
         or 0
     )
 
-    risk_distribution = {
-        level: count
-        for level, count in db.query(models.Transaction.risk_level, func.count(models.Transaction.id)).group_by(
-            models.Transaction.risk_level
-        )
-    }
-    channel_distribution = {
-        channel: count
-        for channel, count in db.query(models.Transaction.channel, func.count(models.Transaction.id)).group_by(
-            models.Transaction.channel
-        )
-    }
+    # Every level and channel is listed, at 0 when absent — also for an empty period —
+    # so the export keeps the same keys as the dashboard instead of dropping them.
+    risk_distribution = dict.fromkeys(get_args(schemas.RiskLevel), 0)
+    for level, count in db.query(models.Transaction.risk_level, func.count(models.Transaction.id)).group_by(
+        models.Transaction.risk_level
+    ):
+        risk_distribution[level] = count
+    channel_distribution = dict.fromkeys(get_args(schemas.Channel), 0)
+    for channel, count in db.query(models.Transaction.channel, func.count(models.Transaction.id)).group_by(
+        models.Transaction.channel
+    ):
+        channel_distribution[channel] = count
     countries = [
         {"country": country, "alerts": count}
         for country, count in db.query(models.Transaction.country, func.count(models.Transaction.id))
