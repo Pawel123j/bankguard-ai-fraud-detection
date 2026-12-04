@@ -2,11 +2,12 @@
 
 import sqlite3
 
+import pytest
 from app import database, models
 from app.database import SessionLocal
 from app.security import hash_password
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 
 VIEWER_EMAIL = "viewer@example.com"
 VIEWER_PASSWORD = "viewer-password-for-tests"
@@ -57,6 +58,32 @@ def test_list_endpoints_are_bounded(client: TestClient, auth_headers):
         client.post("/api/transactions", json={**TX, "transaction_id": f"TX-L{i}"}, headers=auth_headers)
     page = client.get("/api/transactions?limit=2&offset=1", headers=auth_headers)
     assert len(page.json()) == 2
+
+
+@pytest.mark.parametrize("sort_by", ["transaction_date", "amount", "risk_score"])
+@pytest.mark.parametrize("sort_order", ["desc", "asc"])
+def test_pages_over_tied_sort_values_are_stable(client: TestClient, auth_headers, sort_by, sort_order):
+    """Rows that tie on the sort column are ordered by `id` ascending.
+
+    Without a tie-breaker the order of ties is whatever the query plan yields: on
+    SQLite an index on the sort column flips it under DESC, so `offset` paging
+    could repeat or skip rows. The index here stands in for such a plan change.
+    """
+    for i in range(5):  # identical date, amount and score: every row ties
+        created = client.post("/api/transactions", json={**TX, "transaction_id": f"TX-TIE{i}"}, headers=auth_headers)
+        assert created.status_code == 201
+    ids = sorted(t["id"] for t in client.get("/api/transactions", headers=auth_headers).json())
+
+    for with_index in (False, True):
+        if with_index:
+            with database.engine.begin() as connection:
+                connection.execute(text(f"CREATE INDEX ix_test_tie ON transactions ({sort_by})"))
+        paged = []
+        for offset in range(0, len(ids), 2):
+            page = client.get(f"/api/transactions?sort_by={sort_by}&sort_order={sort_order}"
+                              f"&limit=2&offset={offset}", headers=auth_headers)
+            paged += [t["id"] for t in page.json()]
+        assert paged == ids, f"with_index={with_index}"
 
 
 def test_case_notes_length_is_bounded(client: TestClient, auth_headers):

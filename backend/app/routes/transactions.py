@@ -111,7 +111,13 @@ def list_transactions(
         "transaction_date": models.Transaction.transaction_date,
     }
     sort_column = sort_fields.get(sort_by, models.Transaction.transaction_date)
-    query = query.order_by(desc(sort_column) if sort_order.lower() == "desc" else asc(sort_column))
+    # `id` rozstrzyga remisy (np. ta sama data): bez tego kolejność zależy od planu
+    # zapytania, a stronicowanie przez `offset` może powtórzyć lub pominąć wiersz.
+    # Rosnąco w obu kierunkach — tak SQLite zwracał remisy dotąd.
+    query = query.order_by(
+        desc(sort_column) if sort_order.lower() == "desc" else asc(sort_column),
+        asc(models.Transaction.id),
+    )
 
     # BG-02: odpowiedź ograniczona (domyślnie 500, maks. 1000) zamiast całej tabeli.
     return query.offset(offset).limit(limit).all()
