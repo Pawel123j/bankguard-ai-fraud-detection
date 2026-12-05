@@ -2,6 +2,21 @@
 
 BankGuard is a portfolio demo for transaction review and case handling. An analyst can import a CSV, inspect explainable risk signals, update fraud cases, and export a summary. Its score comes from a transparent rule engine; there is no trained machine-learning model or confirmed-fraud ground truth.
 
+## Start here
+
+One local run from a clean checkout to a scored transaction and its case, checked end to end in the running app on 2026-12-04 with the synthetic boundary sample.
+
+1. **Start the app.** Follow [Run locally](#run-locally): seed, start the API, start the frontend, then sign in at `http://localhost:5173` with the analyst account from the seed.
+2. **Import the sample.** In *Transactions*, choose [`backend/data/demo_currency_boundary.csv`](backend/data/demo_currency_boundary.csv) and click *Import*: 5 transactions imported, 2 cases created.
+3. **Read the score.** Search `DEMO-PLN-ABOVE` and select it: HIGH, 70/100, with its reasons listed (High amount, Foreign transaction, Night transaction, Multiple previous failed attempts). `DEMO-PLN-AT`, at exactly PLN 40,000.00, stays at 45.
+4. **Work the case.** In *Cases*, the HIGH transaction has its own case under *NEW*. Move it to *INVESTIGATING* and save a note; both are still there after a page reload.
+
+![Transaction detail: DEMO-PLN-ABOVE scored HIGH 70/100 with its fraud reasons](docs/screenshots/start-here-transaction.png)
+
+![Case board: the auto-created case moved to INVESTIGATING with an analyst note](docs/screenshots/start-here-case.png)
+
+*Screenshots of the running app after the steps above. Every record is synthetic.*
+
 ![Fraud analyst dashboard with synthetic transactions](docs/screenshots/browser-dashboard.png)
 
 ![Risk report with per-currency totals and no FX conversion](docs/screenshots/browser-reports.png)
