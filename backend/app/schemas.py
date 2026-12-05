@@ -66,6 +66,19 @@ class TransactionBase(BaseModel):
             raise ValueError("Use a three-letter currency code")
         return value
 
+    @field_validator("currency", mode="before")
+    @classmethod
+    def currency_present(cls, value):
+        # Leaving the field out still means USD (validators do not run on defaults).
+        # Sending it without a value is a missing value, not a value of the wrong type.
+        if value is None or (isinstance(value, str) and not value.strip()):
+            from pydantic_core import PydanticCustomError
+
+            raise PydanticCustomError(
+                "missing", "Currency has no value: send a three-letter code, or leave the field out for USD"
+            )
+        return value
+
 
 class TransactionCreate(TransactionBase):
     status: TransactionStatus = "NEW"

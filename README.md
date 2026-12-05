@@ -43,15 +43,16 @@ Open `http://localhost:5173`. Sign in with the email and password printed or con
 ## What the demo demonstrates
 
 - Protected analyst API routes with expiring JWTs and bcrypt password hashes
+- Login throttling per client address: 10 attempts per 5-minute sliding window in one process. A blocked attempt gets `429` with `Retry-After`, the smallest whole number of seconds after which the next attempt is accepted. The oldest attempt leaves the window exactly when the window ends.
 - CSV transaction import with UTC-normalized timestamps
 - Rule-based scoring with a reason attached to each signal
 - Searchable transaction monitoring and a case workflow with analyst notes
 - Dashboard and report exports that keep currency amounts separate
 - Repeatable local SQLite setup without Docker
 
-CSV timestamps with an explicit offset are converted to UTC. Timestamps without an offset are interpreted as UTC. The report does not perform foreign exchange conversion: 100 USD and 100 PLN remain separate totals.
+CSV timestamps with an explicit offset are converted to UTC. Timestamps without an offset are interpreted as UTC. The report does not perform foreign exchange conversion: 100 USD and 100 PLN remain separate totals. The summary always lists every risk level and channel, at 0 when there are none; with no transactions it has no currency totals at all. The CSV export has three columns, `metric,value,currency`, in every row, with `currency` left empty for counts.
 
-High-amount rules use illustrative thresholds of USD 10,000, EUR 9,000, GBP 8,000 and PLN 40,000. These are policy examples, not live exchange rates or calibrated fraud thresholds. Other currencies are marked for manual review. Alerts are not proof of fraud.
+High-amount rules use illustrative thresholds of USD 10,000, EUR 9,000, GBP 8,000 and PLN 40,000. An amount is flagged only when it is strictly above the threshold for its own currency: PLN 40,000.00 is not flagged, PLN 40,000.01 is. These are policy examples, not live exchange rates or calibrated fraud thresholds. Other currencies are marked for manual review. Alerts are not proof of fraud.
 
 ## Rule set 2026-11
 
@@ -103,10 +104,20 @@ ruff check .
 python -m pytest -q
 ```
 
-The suite has 154 tests across the scoring rules, API, authentication, backup, timestamp/currency contracts, import handling and idempotent seeding. The frontend checks and production build are:
+The suite covers the scoring rules, API, authentication, backup, timestamp/currency contracts, import handling and idempotent seeding; `pytest` prints the current count. The quickest single check is the currency amount boundary, which needs no server, browser or network:
+
+```bash
+cd backend
+python -m pytest -q tests/test_fraud_engine.py -k amount_threshold
+```
+
+All selected tests pass: 9,999.99 and 10,000.00 USD are not flagged, 10,000.01 is.
+
+The frontend checks and production build need the locked dependencies first:
 
 ```bash
 cd frontend
+npm ci
 npm run lint
 npm run build
 ```
@@ -120,8 +131,8 @@ Chrome; local runs can use a compatible sandboxed Chromium executable.
 cd frontend
 VITE_API_BASE_URL=http://127.0.0.1:18321 npm run build
 cd ..
-python -m pip install -r e2e/requirements.txt
-E2E_API_PYTHON="$(pwd)/.venv/bin/python" PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/path/to/chromium .venv/bin/python -m pytest -q e2e
+backend/.venv/bin/python -m pip install -r e2e/requirements.txt
+E2E_API_PYTHON="$(pwd)/backend/.venv/bin/python" PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/path/to/chromium backend/.venv/bin/python -m pytest -q e2e
 ```
 
 ## Boundaries
@@ -135,7 +146,29 @@ dependency changes from PR #3 and the currency/seed fixes already merged by PR #
 Final CI evidence belongs to the recovery PR's exact commit; a Compose health
 smoke test does not establish production hosting or detector accuracy.
 
+### Demo data, access and visibility
+
+| Element | Source | What is written, and where | Who can see it |
+|---|---|---|---|
+| Transactions | `backend/data/sample_transactions.csv` (synthetic) or a CSV you import | rows in the SQLite file from `BANKGUARD_DATABASE_URL` (`backend/bankguard.db` by default, git-ignored) | any signed-in account |
+| Boundary sample | `backend/data/demo_currency_boundary.csv` (synthetic, `DEMO-*` ids) | same database once imported | any signed-in account |
+| Analyst account | `seed.py`: `BANKGUARD_DEMO_EMAIL`, `BANKGUARD_DEMO_PASSWORD` | bcrypt hash in `analysts`. A generated password is printed **once** to the terminal that ran the seed | whoever sees that terminal |
+| Signing key | `BANKGUARD_JWT_SECRET` (environment or `.env`, git-ignored) | nowhere | process environment only |
+| Session token | `POST /api/auth/login` | browser `sessionStorage`. The payload (email, name, expiry) is signed, not encrypted | the browser tab |
+| Case notes and decisions | analyst input | `fraud_cases`, with `updated_by` | any signed-in account |
+| Request log | uvicorn | stdout: method, path **and query string** (e.g. `?search=`), status. No bodies, passwords or tokens | whoever reads the server output |
+| Report export | Reports page | a file downloaded by the browser | the person exporting |
+| Snapshots | `python -m app.backup` | a new file with mode 0600 | the file owner |
+
+Imported, the boundary sample gives PLN 39,999.99 and 40,000.00 → MEDIUM (45), PLN 40,000.01 → HIGH (70, "High amount"), and the same 9,000.01 as USD → MEDIUM but as EUR → HIGH.
+
+Minimal access for the demo is one `analyst` account (import and case updates). A `viewer` account can read everything but write nothing; there is no command that creates one, so add it in the database if needed. Use only synthetic data: search terms reach the request log, and every signed-in account sees every transaction.
+
+The country rule adds points for a transaction's *location*. It is a scoring input, not evidence of fraud, and it says nothing about a customer's nationality. Its effect on different groups of customers has not been measured.
+
 The included transactions are synthetic. Risk thresholds are illustrative, reports do not convert currencies, and this project is not a bank service or a validated fraud model. The browser stores the short-lived session token in `sessionStorage`; use a server-managed `httpOnly` cookie and a production database before any real deployment.
+
+`currency` is optional: a transaction (or a CSV without a `currency` column) that leaves it out is USD. Sent without a value (`null`, `""`, blank) it is rejected as `missing`, and a non-string value such as `978` as `string_type`, so neither is silently scored against the USD threshold. The CSV import reports any invalid row only by its number.
 
 ## License
 
@@ -144,6 +177,7 @@ MIT. See [LICENSE](LICENSE).
 ## Role i rozliczalność (2026-11)
 
 - `analysts.role`: `analyst` (pełny dostęp) lub `viewer` (tylko odczyt — import, nowe transakcje i decyzje w sprawach zwracają 403). Istniejące konta dostają `analyst` automatycznie przy starcie (dodanie kolumny jest idempotentne).
-- Każda zmiana sprawy zapisuje `updated_by` (e-mail analityka).
+- Każda zmiana sprawy zapisuje `updated_by` (e-mail analityka). `PATCH` z wartościami, które sprawa już ma (np. ponowienie po zgubionej odpowiedzi), zwraca 200 i sprawę bez zmian — nie przepisuje `updated_by` ani `updated_at`.
 - Listy `/api/transactions` i `/api/cases` przyjmują `limit` (domyślnie 500, maks. 1000) i `offset`.
+- `/api/transactions` sortuje po `sort_by`/`sort_order`, a remisy (np. ta sama `transaction_date`) rozstrzyga `id` rosnąco — kolejne strony `offset` nie powtarzają ani nie pomijają wierszy.
 - Frontend (nginx) wysyła CSP i nagłówki bezpieczeństwa — `connect-src` musi obejmować adres API z `VITE_API_BASE_URL` (`frontend/nginx.conf`).

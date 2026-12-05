@@ -1,4 +1,5 @@
 """Bounded, process-local login attempt budget for the single-process demo."""
+import math
 from collections import OrderedDict, deque
 from threading import Lock
 from time import monotonic
@@ -24,7 +25,10 @@ class LoginThrottle:
                 attempts.popleft()
             self.clients[address] = attempts
             if len(attempts) >= self.limit:
-                retry = max(1, int(attempts[0] + self.window - now) + 1)
+                # The oldest attempt leaves the window at exactly attempts[0] + window, so the
+                # smallest whole wait that is accepted is the ceiling; int(x) + 1 overshot
+                # by a second whenever x was whole (e.g. 300 s reported as 301).
+                retry = max(1, math.ceil(attempts[0] + self.window - now))
                 raise HTTPException(429, "Too many login attempts. Try again later.",
                                     headers={"Retry-After": str(retry)})
             attempts.append(now)

@@ -6,8 +6,9 @@ on:
   pull_request:
 permissions:
   contents: read
+# Push ma grupę na SHA: każdy commit na main dostaje pełny przebieg (zob. ci.yml).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   browser:

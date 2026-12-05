@@ -72,3 +72,27 @@ def test_reseed_and_database_reopen_preserve_analyst_work(client, monkeypatch):
         assert (db.query(models.Transaction).count(), db.query(models.FraudCase).count()) == counts
         assert db.get(models.FraudCase, case_id).notes == "Analyst work must survive"
         assert db.get(models.FraudCase, case_id).status == "INVESTIGATING"
+
+
+@pytest.mark.parametrize("rows", [0, 1], ids=["empty-period", "one-transaction"])
+def test_report_distributions_list_every_level_and_channel(client, auth_headers, rows):
+    """An empty period still has every bucket, at zero — the same keys the dashboard shows."""
+    if rows:
+        created = client.post("/api/transactions", headers=auth_headers, json={
+            **sample_row(), "transaction_id": "REPORT-PLN", "amount": "120.50", "currency": "PLN",
+            "channel": "ONLINE", "is_foreign": "false", "is_night_transaction": "false",
+            "previous_failed_attempts": "0", "device_trust_score": "90",
+            "merchant_category": "Groceries", "country": "Poland"})
+        assert created.status_code == 201 and created.json()["risk_level"] == "LOW"
+    summary = client.get("/api/reports/summary", headers=auth_headers).json()
+    dashboard = client.get("/api/dashboard/stats", headers=auth_headers).json()
+
+    assert summary["risk_distribution"] == {"LOW": rows, "MEDIUM": 0, "HIGH": 0, "CRITICAL": 0}
+    assert summary["channel_distribution"] == {"CARD": 0, "TRANSFER": 0, "ATM": 0, "ONLINE": rows, "BLIK": 0}
+    assert summary["risk_distribution"] == dashboard["risk_distribution"]
+    assert summary["channel_distribution"] == dashboard["channel_distribution"]
+    assert summary["total_transactions"] == rows
+    assert summary["open_cases"] == 0
+    # Without a currency there is no unit, so an empty period has no amount rows at all.
+    assert summary["amounts_by_currency"] == (
+        [{"currency": "PLN", "total_amount": 120.5, "high_risk_amount": 0.0}] if rows else [])
