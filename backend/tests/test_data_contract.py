@@ -88,7 +88,7 @@ def test_report_distributions_list_every_level_and_channel(client, auth_headers,
     dashboard = client.get("/api/dashboard/stats", headers=auth_headers).json()
 
     assert summary["risk_distribution"] == {"LOW": rows, "MEDIUM": 0, "HIGH": 0, "CRITICAL": 0}
-    assert summary["channel_distribution"] == {"CARD": 0, "TRANSFER": 0, "ATM": 0, "ONLINE": rows}
+    assert summary["channel_distribution"] == {"CARD": 0, "TRANSFER": 0, "ATM": 0, "ONLINE": rows, "BLIK": 0}
     assert summary["risk_distribution"] == dashboard["risk_distribution"]
     assert summary["channel_distribution"] == dashboard["channel_distribution"]
     assert summary["total_transactions"] == rows
