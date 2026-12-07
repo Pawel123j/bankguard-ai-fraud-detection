@@ -118,9 +118,54 @@ class FraudCaseRead(BaseModel):
 
 
 class FraudCaseUpdate(BaseModel):
-    assigned_to: str | None = Field(default=None, max_length=120)
+    assigned_to: str | None = Field(default=None, min_length=1, max_length=120)
     status: CaseStatus | None = None
     notes: str | None = Field(default=None, max_length=5000)
+    # Why the change was made. Stored only in the case history, never on the case.
+    reason: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("assigned_to")
+    @classmethod
+    def assignee_not_blank(cls, value: str | None) -> str | None:
+        if value is not None:
+            value = value.strip()
+            if not value:
+                raise ValueError("Assignee cannot be blank")
+        return value
+
+    @field_validator("reason")
+    @classmethod
+    def blank_reason_is_none(cls, value: str | None) -> str | None:
+        return value.strip() or None if value is not None else None
+
+
+class CaseEventRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int | None
+    event_type: Literal["CREATED", "UPDATED"]
+    previous_status: CaseStatus | None = None
+    new_status: CaseStatus | None = None
+    previous_assignee: str | None = None
+    new_assignee: str | None = None
+    notes: str | None = None
+    reason: str | None = None
+    actor: str | None = None
+    created_at: datetime
+    # False for an entry the server reconstructed for a case older than the history log.
+    recorded: bool = True
+
+    @field_serializer("created_at")
+    def serialize_date(self, value: datetime) -> str:
+        return utc_iso(value)
+
+
+class CaseHistory(BaseModel):
+    case_id: int
+    # False when the case predates the history log: changes before the first
+    # recorded entry are unknown (only the case's creation time is).
+    complete: bool
+    events: list[CaseEventRead]
 
 
 class DashboardStats(BaseModel):

@@ -74,4 +74,36 @@ class FraudCase(Base):
     updated_at = Column(DateTime, nullable=False, default=utc_now_naive, onupdate=utc_now_naive)
 
     transaction = relationship("Transaction", back_populates="cases")
+    events = relationship(
+        "CaseEvent",
+        back_populates="fraud_case",
+        cascade="all, delete-orphan",
+        order_by="(CaseEvent.created_at, CaseEvent.id)",
+    )
+
+
+class CaseEvent(Base):
+    """One entry in a case's history: creation, or one saved change.
+
+    Rows are only ever appended. Cases created before this table existed have no
+    CREATED row; the history endpoint says so instead of inventing one.
+    """
+
+    __tablename__ = "fraud_case_events"
+
+    id = Column(Integer, primary_key=True, index=True)
+    case_id = Column(Integer, ForeignKey("fraud_cases.id"), nullable=False, index=True)
+    event_type = Column(String(20), nullable=False)  # CREATED | UPDATED
+    previous_status = Column(String(30), nullable=True)
+    new_status = Column(String(30), nullable=True)
+    previous_assignee = Column(String(120), nullable=True)
+    new_assignee = Column(String(120), nullable=True)
+    # The notes as saved by this change; empty when the notes did not change.
+    notes = Column(Text, nullable=True)
+    reason = Column(Text, nullable=True)
+    # E-mail of the analyst, or a system actor such as "seed"; empty when unknown.
+    actor = Column(String(255), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=utc_now_naive, index=True)
+
+    fraud_case = relationship("FraudCase", back_populates="events")
 

@@ -9,6 +9,7 @@ from sqlalchemy import asc, desc, or_
 from sqlalchemy.orm import Session
 
 from app import models, schemas
+from app.case_history import open_case
 from app.database import get_db
 from app.fraud_engine import score_transaction
 from app.security import get_current_analyst, require_writer
@@ -61,7 +62,7 @@ def _normalize_transaction_data(data: dict[str, Any]) -> dict[str, Any]:
     return normalized
 
 
-def _create_case_if_needed(db: Session, transaction: models.Transaction) -> bool:
+def _create_case_if_needed(db: Session, transaction: models.Transaction, actor: str | None) -> bool:
     """Open a case for a high/critical transaction; return whether one was added."""
     if transaction.risk_level not in {"HIGH", "CRITICAL"}:
         return False
@@ -75,7 +76,8 @@ def _create_case_if_needed(db: Session, transaction: models.Transaction) -> bool
         return False
 
     db.add(
-        models.FraudCase(
+        open_case(
+            actor=actor,
             transaction_id=transaction.id,
             assigned_to="Tier 2 Fraud Operations",
             priority=transaction.risk_level,
@@ -142,9 +144,12 @@ def get_transaction(transaction_id: int, db: Session = Depends(get_db)):
     "",
     response_model=schemas.TransactionRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_writer)],
 )
-def create_transaction(payload: schemas.TransactionCreate, db: Session = Depends(get_db)):
+def create_transaction(
+    payload: schemas.TransactionCreate,
+    db: Session = Depends(get_db),
+    analyst: models.Analyst = Depends(require_writer),
+):
     data = _normalize_transaction_data(payload.model_dump())
 
     existing = (
@@ -160,14 +165,18 @@ def create_transaction(payload: schemas.TransactionCreate, db: Session = Depends
     db.commit()
     db.refresh(transaction)
 
-    _create_case_if_needed(db, transaction)
+    _create_case_if_needed(db, transaction, analyst.email)
     db.commit()
     db.refresh(transaction)
     return transaction
 
 
-@router.post("/import", dependencies=[Depends(require_writer)])
-async def import_transactions(file: UploadFile = File(...), db: Session = Depends(get_db)):
+@router.post("/import")
+async def import_transactions(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    analyst: models.Analyst = Depends(require_writer),
+):
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only CSV files are supported")
 
@@ -214,7 +223,7 @@ async def import_transactions(file: UploadFile = File(...), db: Session = Depend
         db.flush()
         # The session does not autoflush, so counting rows before and after
         # never saw the pending case and always reported 0.
-        created_cases += _create_case_if_needed(db, transaction)
+        created_cases += _create_case_if_needed(db, transaction, analyst.email)
         imported += 1
 
     db.commit()
