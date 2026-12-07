@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { api, type CaseStatus, type FraudCase } from "../api/client";
+import { api, type CaseUpdate, type FraudCase } from "../api/client";
 import CaseBoard from "../components/CaseBoard";
 
 export default function Cases() {
@@ -20,13 +20,15 @@ export default function Cases() {
     void loadCases();
   }, []);
 
-  async function updateCase(id: number, payload: { status?: CaseStatus; notes?: string }) {
+  async function updateCase(id: number, payload: CaseUpdate): Promise<boolean> {
     setError("");
     try {
       await api.updateCase(id, payload);
       await loadCases();
+      return true;
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to update case. Please retry.");
+      return false;
     }
   }
 

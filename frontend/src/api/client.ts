@@ -39,8 +39,32 @@ export interface FraudCase {
   notes: string;
   created_at: string;
   updated_at: string;
+  updated_by?: string | null;
   transaction?: Transaction;
 }
+
+export interface CaseEvent {
+  id: number | null;
+  event_type: "CREATED" | "UPDATED";
+  previous_status: CaseStatus | null;
+  new_status: CaseStatus | null;
+  previous_assignee: string | null;
+  new_assignee: string | null;
+  notes: string | null;
+  reason: string | null;
+  actor: string | null;
+  created_at: string;
+  /** False for the creation entry of a case older than the history log. */
+  recorded: boolean;
+}
+
+export interface CaseHistory {
+  case_id: number;
+  complete: boolean;
+  events: CaseEvent[];
+}
+
+export type CaseUpdate = Partial<Pick<FraudCase, "assigned_to" | "status" | "notes">> & { reason?: string };
 
 export interface DashboardStats {
   total_transactions: number;
@@ -193,7 +217,10 @@ export const api = {
   getCases() {
     return request<FraudCase[]>("/api/cases");
   },
-  updateCase(id: number, payload: Partial<Pick<FraudCase, "assigned_to" | "status" | "notes">>) {
+  getCaseHistory(id: number) {
+    return request<CaseHistory>(`/api/cases/${id}/history`);
+  },
+  updateCase(id: number, payload: CaseUpdate) {
     return request<FraudCase>(`/api/cases/${id}`, {
       method: "PATCH",
       body: JSON.stringify(payload),
