@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.append(str(ROOT))
 
 from app import models, schemas  # noqa: E402
+from app.case_history import open_case  # noqa: E402
 from app.database import SessionLocal, init_db  # noqa: E402
 from app.routes.transactions import _normalize_transaction_data  # noqa: E402
 
@@ -35,7 +36,8 @@ def seed() -> None:
 
                 if transaction.risk_level in {"HIGH", "CRITICAL"}:
                     db.add(
-                        models.FraudCase(
+                        open_case(
+                            actor="seed",
                             transaction_id=transaction.id,
                             assigned_to="Tier 2 Fraud Operations",
                             priority=transaction.risk_level,
