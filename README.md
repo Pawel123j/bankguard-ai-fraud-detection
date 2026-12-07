@@ -9,7 +9,7 @@ One local run from a clean checkout to a scored transaction and its case, checke
 1. **Start the app.** Follow [Run locally](#run-locally): seed, start the API, start the frontend, then sign in at `http://localhost:5173` with the analyst account from the seed.
 2. **Import the sample.** In *Transactions*, choose [`backend/data/demo_currency_boundary.csv`](backend/data/demo_currency_boundary.csv) and click *Import*: 5 transactions imported, 2 cases created.
 3. **Read the score.** Search `DEMO-PLN-ABOVE` and select it: HIGH, 70/100, with its reasons listed (High amount, Foreign transaction, Night transaction, Multiple previous failed attempts). `DEMO-PLN-AT`, at exactly PLN 40,000.00, stays at 45.
-4. **Work the case.** In *Cases*, the HIGH transaction has its own case under *NEW*. Move it to *INVESTIGATING* and save a note; both are still there after a page reload.
+4. **Work the case.** In *Cases*, the HIGH transaction has its own case under *NEW*. Move it to *INVESTIGATING* and save a note; both are still there after a page reload. Open *History* on the card to see each change with its author, time and reason.
 
 ![Transaction detail: DEMO-PLN-ABOVE scored HIGH 70/100 with its fraud reasons](docs/screenshots/start-here-transaction.png)
 
@@ -171,6 +171,7 @@ smoke test does not establish production hosting or detector accuracy.
 | Signing key | `BANKGUARD_JWT_SECRET` (environment or `.env`, git-ignored) | nowhere | process environment only |
 | Session token | `POST /api/auth/login` | browser `sessionStorage`. The payload (email, name, expiry) is signed, not encrypted | the browser tab |
 | Case notes and decisions | analyst input | `fraud_cases`, with `updated_by` | any signed-in account |
+| Case history | every case creation and saved change | `fraud_case_events`, append-only: previous/new status and assignee, saved notes, optional reason, author e-mail, UTC time | any signed-in account, including `viewer` |
 | Request log | uvicorn | stdout: method, path **and query string** (e.g. `?search=`), status. No bodies, passwords or tokens | whoever reads the server output |
 | Report export | Reports page | a file downloaded by the browser | the person exporting |
 | Snapshots | `python -m app.backup` | a new file with mode 0600 | the file owner |
@@ -193,6 +194,11 @@ MIT. See [LICENSE](LICENSE).
 
 - `analysts.role`: `analyst` (pełny dostęp) lub `viewer` (tylko odczyt — import, nowe transakcje i decyzje w sprawach zwracają 403). Istniejące konta dostają `analyst` automatycznie przy starcie (dodanie kolumny jest idempotentne).
 - Każda zmiana sprawy zapisuje `updated_by` (e-mail analityka). `PATCH` z wartościami, które sprawa już ma (np. ponowienie po zgubionej odpowiedzi), zwraca 200 i sprawę bez zmian — nie przepisuje `updated_by` ani `updated_at`.
+- Historia sprawy: każde utworzenie sprawy i każda zapisana zmiana (status, osoba przypisana, notatki) dopisuje wpis do `fraud_case_events` z poprzednim i nowym statusem oraz przypisaniem, autorem (e-mail), czasem UTC i opcjonalnym uzasadnieniem (`reason` w `PATCH /api/cases/{id}`, do 1000 znaków; trafia tylko do historii). `GET /api/cases/{id}/history` zwraca wpisy chronologicznie, także dla roli `viewer`. Ponowienie `PATCH` bez zmiany i samo uzasadnienie bez zmiany nie tworzą wpisu.
+- Sprawy sprzed dziennika historii pozostają dostępne bez zmian. Ich historia ma `complete: false` i jeden odtworzony wpis `CREATED` (`recorded: false`) z samym czasem utworzenia; stan sprzed pierwszej zapisanej zmiany widać w polach `previous_*` tej zmiany. Wcześniejszych zmian nie da się odtworzyć i API ich nie zmyśla.
+- W panelu *Cases* każda karta ma pole osoby przypisanej (przekazanie sprawy), pole uzasadnienia zmiany i rozwijaną sekcję *History*. Scenariusz Playwright sprawdza przekazanie sprawy między dwiema osobami, jej zamknięcie przez drugą osobę i odtworzenie historii po przeładowaniu strony.
+
+  ![Historia sprawy: przekazanie i zamknięcie przez drugą osobę, z autorem, czasem i uzasadnieniem](docs/screenshots/case-history.png)
 - Listy `/api/transactions` i `/api/cases` przyjmują `limit` (domyślnie 500, maks. 1000) i `offset`.
 - `/api/transactions` sortuje po `sort_by`/`sort_order`, a remisy (np. ta sama `transaction_date`) rozstrzyga `id` rosnąco — kolejne strony `offset` nie powtarzają ani nie pomijają wierszy.
 - Frontend (nginx) wysyła CSP i nagłówki bezpieczeństwa — `connect-src` musi obejmować adres API z `VITE_API_BASE_URL` (`frontend/nginx.conf`).
