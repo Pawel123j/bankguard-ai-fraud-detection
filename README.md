@@ -188,7 +188,7 @@ The included transactions are synthetic. Risk thresholds are illustrative, repor
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+All rights reserved. © 2026 Paweł Jankowicz. No use, copying, modification or distribution without written permission. See [LICENSE](LICENSE).
 
 ## Role i rozliczalność (2026-11)
 
