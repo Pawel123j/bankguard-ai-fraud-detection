@@ -31,6 +31,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -63,6 +65,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -97,6 +101,11 @@ jobs:
         run: |
           docker compose run --rm backend python seed.py
           docker compose up -d --wait --wait-timeout 120
+      - name: Verify the restricted frontend runtime
+        run: |
+          test "$(docker compose exec -T frontend id -u)" = 101
+          docker compose exec -T frontend wget -Y off -qO /tmp/route.html http://127.0.0.1:8080/example/route
+          docker compose exec -T frontend cmp /tmp/route.html /usr/share/nginx/html/index.html
       - name: Verify both published endpoints
         run: |
           curl --fail --retry 15 --retry-all-errors --retry-delay 2 http://127.0.0.1:8000/health
