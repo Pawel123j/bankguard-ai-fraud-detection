@@ -1,0 +1,24 @@
+transaction_id,customer_id,amount,currency,merchant,merchant_category,country,city,channel,transaction_date,is_foreign,is_night_transaction,previous_failed_attempts,device_trust_score,status,is_new_payee,payee_account_age_days,remote_access_detected,active_call_during_session,recent_sim_swap
+GOLD-01-CLEAN,GOLD-CUST-01,120.00,PLN,Synthetic Grocer,Groceries,Poland,Krakow,CARD,2026-03-10T10:00:00Z,false,false,0,90,NEW,,,,,
+GOLD-02-USD-AT-LIMIT,GOLD-CUST-02,10000.00,USD,Synthetic Motors,Automotive,United States,Denver,TRANSFER,2026-03-10T10:05:00Z,false,false,0,90,NEW,false,400,false,false,false
+GOLD-03-USD-ABOVE-LIMIT,GOLD-CUST-02,10000.01,USD,Synthetic Motors,Automotive,United States,Denver,TRANSFER,2026-03-10T10:10:00Z,false,false,0,90,NEW,false,400,false,false,false
+GOLD-04-EUR-AT-LIMIT,GOLD-CUST-03,9000.00,EUR,Synthetic Furniture,Home,Germany,Hamburg,CARD,2026-03-10T10:15:00Z,false,false,0,90,NEW,,,,,
+GOLD-05-GBP-ABOVE-LIMIT,GOLD-CUST-04,8000.01,GBP,Synthetic Tailor,Clothing,United Kingdom,Leeds,CARD,2026-03-10T10:20:00Z,false,false,0,90,NEW,,,,,
+GOLD-06-MEDIUM-FLOOR,GOLD-CUST-05,250.00,PLN,Synthetic Hostel,Travel,Spain,Valencia,CARD,2026-03-10T10:25:00Z,true,false,0,90,NEW,true,,false,false,false
+GOLD-07-MEDIUM-55,GOLD-CUST-06,300.00,EUR,Synthetic Support Desk,Software,France,Lyon,CARD,2026-03-10T10:30:00Z,true,false,0,90,NEW,false,,true,true,false
+GOLD-08-HIGH-FLOOR,GOLD-CUST-07,12500.00,USD,Synthetic Gadgets,Electronics,Canada,Toronto,ONLINE,2026-03-10T02:35:00Z,true,true,0,90,NEW,,,,,
+GOLD-09-ACCOUNT-TAKEOVER,GOLD-CUST-08,900.00,PLN,Synthetic Shop,Clothing,Poland,Gdansk,ONLINE,2026-03-10T10:40:00Z,false,false,4,25,NEW,false,,false,false,true
+GOLD-10-SAFE-ACCOUNT,GOLD-CUST-09,18000.00,PLN,Synthetic Recipient,Personal transfer,Poland,Warsaw,TRANSFER,2026-03-10T01:45:00Z,false,true,0,85,NEW,true,,true,true,false
+GOLD-11-BLIK-FRIEND,GOLD-CUST-10,500.00,PLN,Synthetic Recipient,Personal transfer,Poland,Poznan,BLIK,2026-03-10T18:50:00Z,false,false,0,92,NEW,true,3,false,false,false
+GOLD-12-INVESTMENT,GOLD-CUST-11,2000.00,PLN,Synthetic Coin Kiosk,Crypto ATM,Poland,Lodz,TRANSFER,2026-03-10T11:00:00Z,false,false,0,88,NEW,true,,false,false,false
+GOLD-13-EVERYTHING,GOLD-CUST-12,50000.00,PLN,Synthetic Exchange,Crypto Exchange,Iran,Tehran,TRANSFER,2026-03-10T03:05:00Z,true,true,5,10,NEW,true,2,true,true,true
+GOLD-14-RUSSIA,GOLD-CUST-13,80.00,EUR,Synthetic Kiosk,Groceries,Russia,Kazan,CARD,2026-03-10T11:10:00Z,false,false,0,90,NEW,,,,,
+GOLD-15-NORTH-KOREA,GOLD-CUST-13,80.00,EUR,Synthetic Kiosk,Groceries,North Korea,Pyongyang,CARD,2026-03-10T11:15:00Z,false,false,0,90,NEW,,,,,
+GOLD-16-GREY-LIST,GOLD-CUST-13,80.00,EUR,Synthetic Kiosk,Groceries,Vietnam,Hanoi,CARD,2026-03-10T11:20:00Z,false,false,0,90,NEW,,,,,
+GOLD-17-UNKNOWN-LOCATION,GOLD-CUST-13,80.00,EUR,Synthetic Kiosk,Groceries,Unknown,Unknown,ONLINE,2026-03-10T11:25:00Z,false,false,0,90,NEW,,,,,
+GOLD-18-DELISTED-MONACO,GOLD-CUST-13,80.00,EUR,Synthetic Kiosk,Groceries,Monaco,Monaco,CARD,2026-03-10T11:30:00Z,false,false,0,90,NEW,,,,,
+GOLD-19-UNSUPPORTED-CURRENCY,GOLD-CUST-14,2000000,JPY,Synthetic Electronics Mall,Department store,Japan,Osaka,CARD,2026-03-10T11:35:00Z,false,false,0,90,NEW,,,,,
+GOLD-20-JUST-BELOW-SIGNALS,GOLD-CUST-15,150.00,PLN,Synthetic Pharmacy,Health,Poland,Lublin,ONLINE,2026-03-10T11:40:00Z,false,false,2,40,NEW,false,30,false,false,false
+GOLD-21-PAYEE-OPENED-TODAY,GOLD-CUST-16,150.00,PLN,Synthetic Recipient,Personal transfer,Poland,Lublin,TRANSFER,2026-03-10T11:45:00Z,false,false,0,90,NEW,false,0,false,false,false
+GOLD-22-REMOTE-ON-CARD,GOLD-CUST-17,700.00,PLN,Synthetic Webshop,Clothing,Poland,Torun,CARD,2026-03-10T11:50:00Z,false,false,0,90,NEW,true,,true,false,false
+GOLD-23-EUR-HIGH,GOLD-CUST-18,9000.01,EUR,Synthetic Watches,Luxury Goods,Austria,Vienna,CARD,2026-03-10T23:55:00Z,true,true,0,90,NEW,,,,,

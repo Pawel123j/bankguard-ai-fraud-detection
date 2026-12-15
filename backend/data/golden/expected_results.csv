@@ -1,0 +1,24 @@
+transaction_id,scenario,expected_score,expected_level,expected_case,expected_reasons
+GOLD-01-CLEAN,Everyday domestic card purchase,0,LOW,no,No significant risk indicators
+GOLD-02-USD-AT-LIMIT,USD amount exactly at the 10000 threshold is not flagged,0,LOW,no,No significant risk indicators
+GOLD-03-USD-ABOVE-LIMIT,USD amount one cent above the threshold,25,LOW,no,High amount
+GOLD-04-EUR-AT-LIMIT,EUR amount exactly at the 9000 threshold is not flagged,0,LOW,no,No significant risk indicators
+GOLD-05-GBP-ABOVE-LIMIT,GBP amount one cent above the 8000 threshold,25,LOW,no,High amount
+GOLD-06-MEDIUM-FLOOR,Score of exactly 30 is MEDIUM,30,MEDIUM,no,Foreign transaction|First payment to a new payee
+GOLD-07-MEDIUM-55,Remote access and phone call without a new payee: no scam pattern,55,MEDIUM,no,Foreign transaction|Remote-access or screen-sharing tool active during session|Customer on an active phone call during payment
+GOLD-08-HIGH-FLOOR,Score of exactly 60 is HIGH and opens a case,60,HIGH,yes,High amount|Foreign transaction|Night transaction|Suspicious merchant category
+GOLD-09-ACCOUNT-TAKEOVER,SIM swap with weak device and failed logins,70,HIGH,yes,Multiple previous failed attempts|Low device trust score|SIM card swapped recently|Pattern: possible account takeover
+GOLD-10-SAFE-ACCOUNT,Bank-impersonation transfer to a new payee during a call with remote access,80,CRITICAL,yes,Night transaction|First payment to a new payee|Remote-access or screen-sharing tool active during session|Customer on an active phone call during payment|Pattern: possible bank-impersonation (safe account) scam
+GOLD-11-BLIK-FRIEND,BLIK to a brand-new recipient account,40,MEDIUM,no,First payment to a new payee|Recipient account opened recently (possible money mule)|Pattern: BLIK payment to new recipient (friend-impersonation scam)
+GOLD-12-INVESTMENT,New payee at a crypto ATM,35,MEDIUM,no,Suspicious merchant category|First payment to a new payee|Pattern: possible investment scam
+GOLD-13-EVERYTHING,Every signal at once is capped at 100,100,CRITICAL,yes,High amount|Foreign transaction|Night transaction|Multiple previous failed attempts|Low device trust score|Suspicious merchant category|FATF high-risk jurisdiction (call for action)|First payment to a new payee|Recipient account opened recently (possible money mule)|Remote-access or screen-sharing tool active during session|Customer on an active phone call during payment|SIM card swapped recently|Pattern: possible bank-impersonation (safe account) scam|Pattern: possible account takeover|Pattern: possible investment scam
+GOLD-14-RUSSIA,Sanctioned jurisdiction alone,15,LOW,no,Sanctioned jurisdiction
+GOLD-15-NORTH-KOREA,FATF call-for-action jurisdiction alone,20,LOW,no,FATF high-risk jurisdiction (call for action)
+GOLD-16-GREY-LIST,FATF increased-monitoring jurisdiction alone,10,LOW,no,FATF jurisdiction under increased monitoring
+GOLD-17-UNKNOWN-LOCATION,Unknown location alone,10,LOW,no,Unknown location
+GOLD-18-DELISTED-MONACO,Jurisdiction removed from the FATF grey list carries no penalty,0,LOW,no,No significant risk indicators
+GOLD-19-UNSUPPORTED-CURRENCY,Currency without a threshold asks for manual review and adds no points,0,LOW,no,Amount rule unavailable for JPY; manual review required
+GOLD-20-JUST-BELOW-SIGNALS,2 failed attempts and device trust 40 and payee account 30 days old flag nothing,0,LOW,no,No significant risk indicators
+GOLD-21-PAYEE-OPENED-TODAY,Payee account age 0 days is flagged,15,LOW,no,Recipient account opened recently (possible money mule)
+GOLD-22-REMOTE-ON-CARD,Safe-account pattern needs TRANSFER or BLIK so a card payment gets none,40,MEDIUM,no,First payment to a new payee|Remote-access or screen-sharing tool active during session
+GOLD-23-EUR-HIGH,EUR one cent above the threshold with other signals,60,HIGH,yes,High amount|Foreign transaction|Night transaction|Suspicious merchant category
