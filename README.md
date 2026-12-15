@@ -128,6 +128,19 @@ python -m pytest -q tests/test_fraud_engine.py -k amount_threshold
 
 All selected tests pass: 9,999.99 and 10,000.00 USD are not flagged, 10,000.01 is.
 
+### Golden synthetic dataset
+
+[`backend/data/golden/`](backend/data/golden/README.md) holds 23 synthetic transactions with a known expected result each: score, risk level, reasons in order and whether a case is opened. The expectations were derived by hand from the rule table above. One command checks the engine, the explanations and the analyst case flow against them, with no server, browser or network:
+
+```bash
+cd backend
+python -m pytest -q tests/test_golden_dataset.py
+```
+
+Expected: 52 passed. The test also imports the file through the API and checks that exactly the 5 HIGH/CRITICAL transactions get a case, that INVESTIGATING keeps a case open while RESOLVED and FALSE_POSITIVE close it, that each decision is in the case history with its author and reason, that a `viewer` cannot change a case, and that a second import of the same file changes nothing. The same CSV can be imported in the app to see these results on screen.
+
+**What the score is.** BankGuard scores with fixed, hand-written rules. "AI" is only part of the project name: there is no trained machine-learning model, no training data and no confirmed-fraud labels. The golden set checks that the rules do what this README says; it does not measure how well they catch real fraud.
+
 The frontend checks and production build need the locked dependencies first:
 
 ```bash
